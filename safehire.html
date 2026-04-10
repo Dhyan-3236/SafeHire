@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeHire — AI Recruitment Fraud Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c10;
+  --surface: #0d1117;
+  --surface2: #111820;
+  --border: #1c2432;
+  --border2: #253040;
+  --text: #d0dce8;
+  --muted: #4a5a6e;
+  --accent: #00d4ff;
+  --accent2: #0088aa;
+  --accent-glow: rgba(0,212,255,0.12);
+  --low: #00e676;
+  --low-bg: rgba(0,230,118,0.07);
+  --med: #ffab00;
+  --med-bg: rgba(255,171,0,0.07);
+  --high: #ff3d5a;
+  --high-bg: rgba(255,61,90,0.07);
+  --mono: 'Space Mono', monospace;
+  --sans: 'Barlow', sans-serif;
+}
+
+body.light-mode {
+  --bg: #f5f0e8;
+  --surface: #fffdf7;
+  --surface2: #ede8dc;
+  --border: #d6ceba;
+  --border2: #c0b8a4;
+  --text: #1c1810;
+  --muted: #6b5f4a;
+  --accent: #b85c00;
+  --accent2: #8f4500;
+  --accent-glow: rgba(184,92,0,0.12);
+  --low: #2a7a3b;
+  --low-bg: rgba(42,122,59,0.10);
+  --med: #8a5e00;
+  --med-bg: rgba(138,94,0,0.10);
+  --high: #b81c2e;
+  --high-bg: rgba(184,28,46,0.10);
+}
+body.light-mode { background: var(--bg); color: var(--text); }
+body.light-mode::after  { background: none; }
+body.light-mode::before { opacity: 0.08; }
+
+/* Ensure all inputs/textareas are readable in light mode */
+body.light-mode textarea,
+body.light-mode input[type=text] {
+  background: #fff8ee;
+  color: #1c1810;
+  border-color: var(--border);
+}
+body.light-mode textarea::placeholder,
+body.light-mode input[type=text]::placeholder { color: #a09070; }
+body.light-mode textarea:focus,
+body.light-mode input[type=text]:focus { border-color: var(--accent); }
+
+/* Panels */
+body.light-mode .panel        { background: var(--surface); border-color: var(--border); }
+body.light-mode .panel-head   { color: var(--accent); }
+body.light-mode .panel-head::after { background: var(--border); }
+
+/* Loader & checks */
+body.light-mode .loader-inner   { background: var(--surface); border-color: var(--border); }
+body.light-mode .check-cell     { background: var(--surface2); border-color: var(--border); }
+body.light-mode .check-name     { color: var(--muted); }
+
+/* AI status bar */
+body.light-mode .ai-status-bar  { background: var(--surface2); border-color: var(--border2); }
+body.light-mode .ai-status-text { color: var(--muted); }
+body.light-mode .ai-status-text b { color: var(--text); }
+
+/* AI explanation box */
+body.light-mode .ai-explanation { background: var(--surface2); border-color: var(--border2); border-left-color: var(--accent); }
+body.light-mode .ai-expl-label  { color: var(--accent); }
+body.light-mode .ai-expl-text   { color: var(--text); }
+
+/* Flags */
+body.light-mode .flag-high    { background: var(--high-bg); border-color: rgba(184,28,46,0.25); color: var(--text); }
+body.light-mode .flag-med     { background: var(--med-bg);  border-color: rgba(138,94,0,0.25);  color: var(--text); }
+body.light-mode .flag-low     { background: var(--low-bg);  border-color: rgba(42,122,59,0.25); color: var(--text); }
+body.light-mode .flag-neutral { background: var(--surface2); border-color: var(--border); color: var(--text); }
+body.light-mode .no-flags     { color: var(--low); background: var(--low-bg); border-color: rgba(42,122,59,0.2); }
+
+/* Verdict */
+body.light-mode .verdict-detail { color: var(--muted); }
+body.light-mode .ring-track     { stroke: var(--border2); }
+
+/* Section title */
+body.light-mode .section-title  { color: var(--muted); }
+
+/* Buttons */
+body.light-mode .btn-primary    { background: var(--accent); color: #fff; }
+body.light-mode .btn-primary:hover { background: #d46a00; box-shadow: 0 4px 20px rgba(184,92,0,0.3); }
+body.light-mode .btn-ghost      { color: var(--muted); border-color: var(--border); }
+body.light-mode .btn-ghost:hover{ color: var(--text); border-color: var(--border2); }
+
+/* Chips */
+body.light-mode .chip-red       { color: var(--high); border-color: rgba(184,28,46,0.4); }
+body.light-mode .chip-red:hover { background: var(--high-bg); }
+body.light-mode .chip-green     { color: var(--low); border-color: rgba(42,122,59,0.4); }
+body.light-mode .chip-green:hover { background: var(--low-bg); }
+body.light-mode .chip-amber     { color: var(--med); border-color: rgba(138,94,0,0.4); }
+body.light-mode .chip-amber:hover { background: var(--med-bg); }
+
+/* AI badge */
+body.light-mode .ai-badge       { background: var(--accent-glow); border-color: rgba(184,92,0,0.3); color: var(--accent); }
+body.light-mode .pulse          { background: var(--accent); }
+
+/* Logo eyebrow */
+body.light-mode .logo-eyebrow   { color: var(--accent); }
+body.light-mode .logo-eyebrow::before { background: var(--accent); }
+
+/* Header border */
+body.light-mode header          { border-bottom-color: var(--border); }
+
+/* Tagline */
+body.light-mode .tagline        { color: var(--muted); }
+
+/* H1 white → dark */
+body.light-mode h1              { color: #1c1810; }
+
+/* Footer */
+body.light-mode footer          { border-top-color: var(--border); color: var(--muted); }
+
+/* Error box */
+body.light-mode .error-box      { background: var(--high-bg); color: var(--high); border-color: rgba(184,28,46,0.3); }
+
+/* Theme toggle button appearance in light mode */
+body.light-mode .theme-toggle   { background: var(--surface); border-color: var(--border2); color: var(--text); }
+
+/* Progress bar */
+body.light-mode .progress-bar   { background: var(--border); }
+body.light-mode .progress-fill  { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+
+/* Step states */
+body.light-mode .step           { color: var(--muted); }
+body.light-mode .step.active    { color: var(--accent); }
+body.light-mode .step.done      { color: var(--low); }
+body.light-mode .step-dot       { border-color: var(--border2); }
+body.light-mode .step.active .step-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+body.light-mode .step.done  .step-dot  { border-color: var(--low); background: var(--low); }
+
+/* color utility overrides for light mode */
+body.light-mode .c-high { color: var(--high) !important; }
+body.light-mode .c-med  { color: var(--med)  !important; }
+body.light-mode .c-low  { color: var(--low)  !important; }
+body.light-mode .c-acc  { color: var(--accent) !important; }
+body.light-mode .c-mut  { color: var(--muted) !important; }
+
+/* ── TOP UTILITY BAR ── */
+.top-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  pointer-events: none;
+}
+.top-bar > * { pointer-events: auto; }
+
+.help-btn {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 7px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: none;
+  background: #e8002a;
+  color: #fff;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 2px 12px rgba(232,0,42,0.35);
+}
+.help-btn:hover { background: #ff1a3c; transform: translateY(-1px); box-shadow: 0 4px 18px rgba(232,0,42,0.45); }
+.help-btn:active { transform: none; }
+
+.theme-toggle {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 7px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:1000}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.5}
+
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:2.5rem 1.5rem 6rem}
+
+/* ── HEADER ── */
+header{display:grid;grid-template-columns:1fr auto;align-items:start;gap:1rem;margin-bottom:2.5rem;padding-bottom:2rem;border-bottom:1px solid var(--border)}
+.logo-eyebrow{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:4px;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.logo-eyebrow::before{content:'';display:inline-block;width:24px;height:1px;background:var(--accent)}
+h1{font-size:clamp(2rem,5vw,3rem);font-weight:900;line-height:1;letter-spacing:-2px;color:#fff}
+h1 em{font-style:normal;color:var(--accent)}
+.tagline{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:10px;line-height:1.7}
+.ai-badge{display:flex;align-items:center;gap:8px;background:var(--accent-glow);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:8px 14px;font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:1px;white-space:nowrap}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.5s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+
+/* ── AI STATUS (server-side badge only, no key in UI) ── */
+.ai-status-bar{background:var(--surface2);border:1px solid var(--border2);border-radius:5px;padding:0.7rem 1.2rem;margin-bottom:1.2rem;display:flex;align-items:center;gap:10px}
+.ai-status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.ai-status-dot.on{background:var(--low);box-shadow:0 0 8px var(--low)}
+.ai-status-dot.off{background:var(--muted)}
+.ai-status-text{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.ai-status-text b{color:var(--text)}
+
+/* ── SAMPLES ── */
+.samples-bar{display:flex;align-items:center;gap:10px;margin-bottom:1.2rem;flex-wrap:wrap}
+.samples-label{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px}
+.chip{font-family:var(--mono);font-size:10px;padding:4px 12px;border-radius:3px;cursor:pointer;border:1px solid;background:transparent;transition:all 0.15s;letter-spacing:0.5px}
+.chip-red{color:var(--high);border-color:rgba(255,61,90,0.3)}
+.chip-red:hover{background:var(--high-bg)}
+.chip-green{color:var(--low);border-color:rgba(0,230,118,0.3)}
+.chip-green:hover{background:var(--low-bg)}
+.chip-amber{color:var(--med);border-color:rgba(255,171,0,0.3)}
+.chip-amber:hover{background:var(--med-bg)}
+
+/* ── PANEL ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.8rem;margin-bottom:1.2rem}
+.panel-head{font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:1.2rem;display:flex;align-items:center;gap:10px}
+.panel-head::after{content:'';flex:1;height:1px;background:var(--border)}
+
+textarea{width:100%;min-height:190px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:1rem;color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.75;resize:vertical;outline:none;transition:border-color 0.2s}
+textarea:focus{border-color:var(--accent)}
+textarea::placeholder{color:var(--muted)}
+
+.row{display:flex;gap:1rem;margin-top:1rem;flex-wrap:wrap}
+input[type=text]{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px 14px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:border-color 0.2s}
+input[type=text]:focus{border-color:var(--accent)}
+input[type=text]::placeholder{color:var(--muted)}
+
+.btn-row{display:flex;gap:10px;margin-top:1.4rem;flex-wrap:wrap}
+.btn{font-family:var(--sans);font-weight:700;font-size:13px;letter-spacing:0.5px;padding:10px 24px;border-radius:4px;cursor:pointer;border:none;transition:all 0.15s;text-transform:uppercase}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#33ddff;transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,212,255,0.25)}
+.btn-primary:active{transform:none}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);font-size:12px}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2)}
+
+/* ── LOADER ── */
+#loader{display:none}
+.loader-inner{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:2rem 1.8rem;margin-bottom:1.2rem}
+.loader-steps{display:flex;flex-direction:column;gap:12px;margin-top:1rem}
+.step{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:11px;color:var(--muted);transition:color 0.3s}
+.step.active{color:var(--accent)}
+.step.done{color:var(--low)}
+.step-dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted);flex-shrink:0;transition:all 0.3s}
+.step.active .step-dot{border-color:var(--accent);background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.step.done .step-dot{border-color:var(--low);background:var(--low)}
+.progress-bar{height:2px;background:var(--border);border-radius:2px;margin-top:1.4rem;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width 0.4s ease;box-shadow:0 0 10px var(--accent)}
+
+/* ── RESULTS ── */
+#results{display:none}
+.result-hero{display:flex;align-items:center;gap:2rem;margin-bottom:2rem;padding-bottom:2rem;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.ring-wrap{position:relative;width:110px;height:110px;flex-shrink:0}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--border2);stroke-width:8}
+.ring-arc{fill:none;stroke-width:8;stroke-linecap:round;stroke-dasharray:314.16;stroke-dashoffset:314.16;transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1),stroke 0.5s}
+.ring-score{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-num{font-family:var(--mono);font-size:28px;font-weight:700;line-height:1}
+.ring-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px}
+.verdict-block{flex:1}
+.verdict-level{font-family:var(--mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px}
+.verdict-main{font-size:2.4rem;font-weight:900;letter-spacing:-1px;line-height:1;margin-bottom:8px}
+.verdict-detail{font-size:14px;color:var(--muted);font-weight:400;line-height:1.5}
+
+.ai-explanation{background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--accent);border-radius:4px;padding:1.2rem 1.4rem;margin-bottom:1.5rem}
+.ai-expl-label{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ai-expl-text{font-size:14px;color:var(--text);line-height:1.7;font-weight:300}
+
+.section-title{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:12px;margin-top:1.5rem}
+.flag{display:flex;align-items:flex-start;gap:12px;padding:10px 14px;border-radius:4px;margin-bottom:8px;font-size:13px;line-height:1.5;border:1px solid transparent;animation:slideIn 0.3s ease both}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.flag-high{background:var(--high-bg);border-color:rgba(255,61,90,0.15)}
+.flag-med{background:var(--med-bg);border-color:rgba(255,171,0,0.15)}
+.flag-low{background:var(--low-bg);border-color:rgba(0,230,118,0.15)}
+.flag-neutral{background:var(--surface2);border-color:var(--border)}
+.flag-icon{font-family:var(--mono);font-size:10px;width:20px;height:20px;border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+
+.checks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.check-cell{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:12px 14px}
+.check-name{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.check-val{font-family:var(--mono);font-size:13px;font-weight:700}
+
+.c-high{color:var(--high)} .c-med{color:var(--med)} .c-low{color:var(--low)} .c-acc{color:var(--accent)} .c-mut{color:var(--muted)}
+
+.no-flags{font-family:var(--mono);font-size:12px;color:var(--low);padding:12px 14px;background:var(--low-bg);border-radius:4px;border:1px solid rgba(0,230,118,0.15)}
+.error-box{background:var(--high-bg);border:1px solid rgba(255,61,90,0.2);border-radius:4px;padding:1rem 1.4rem;font-family:var(--mono);font-size:12px;color:var(--high);margin-bottom:1.2rem}
+
+footer{margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);flex-wrap:wrap;gap:8px}
+
+@media(max-width:600px){header{grid-template-columns:1fr} .ai-badge{display:none} .verdict-main{font-size:1.8rem}}
+</style>
+</head>
+<body>
+
+<!-- TOP UTILITY BAR -->
+<div class="top-bar">
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+  <a class="help-btn" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">
+    🚨 Report Scam
+  </a>
+</div>
+
+<div class="wrap" style="padding-top:4rem">
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="logo-eyebrow">SafeHire</div>
+    <h1>Recruitment<br><em>Fraud</em> Detector</h1>
+    <p class="tagline">
+      Gemini AI + Rule Engine + Domain Intelligence<br>
+      Detects scams, impersonation, fee requests &amp; phishing
+    </p>
+  </div>
+  <div class="ai-badge">
+    <div class="pulse"></div>
+    Gemini AI · Active
+  </div>
+</header>
+
+<!-- AI status badge (key lives on server, never shown in UI) -->
+<div class="ai-status-bar" id="aiStatusBar">
+  <div class="ai-status-dot off" id="aiStatusDot"></div>
+  <span class="ai-status-text" id="aiStatusText">Checking AI status...</span>
+</div>
+
+<!-- SAMPLE BUTTONS -->
+<div class="samples-bar">
+  <span class="samples-label">Try a sample:</span>
+  <button class="chip chip-red"   onclick="loadSample('scam')">🚩 Scam Email</button>
+  <button class="chip chip-green" onclick="loadSample('legit')">✅ Legit Email</button>
+  <button class="chip chip-amber" onclick="loadSample('sus')">⚠️ Suspicious</button>
+  <button class="chip chip-amber" onclick="loadSample('phishing')">🎣 Phishing</button>
+</div>
+
+<!-- INPUT PANEL -->
+<div class="panel">
+  <div class="panel-head">Email Input</div>
+  <textarea id="emailText" placeholder="Paste the full email here — include From:, Subject:, and body text for best results..."></textarea>
+  <div class="row">
+    <input type="text" id="urlInput" placeholder="URL or domain from the email (optional) — e.g. amazon-jobs-hiring.com">
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="analyzeBtn" onclick="runAnalysis()">⚡ Analyze Now</button>
+    <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+  </div>
+</div>
+
+<div class="error-box" id="errorBox" style="display:none"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-inner">
+    <div class="panel-head">Analysis in Progress</div>
+    <div class="loader-steps">
+      <div class="step" id="s1"><div class="step-dot"></div><span>Parsing email structure &amp; headers</span></div>
+      <div class="step" id="s2"><div class="step-dot"></div><span>Running Gemini AI scam pattern analysis</span></div>
+      <div class="step" id="s3"><div class="step-dot"></div><span>Detecting impersonation &amp; domain tricks</span></div>
+      <div class="step" id="s4"><div class="step-dot"></div><span>Scoring all risk signals</span></div>
+      <div class="step" id="s5"><div class="step-dot"></div><span>Generating verdict &amp; explanation</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results">
+  <div class="panel">
+    <div class="panel-head">Analysis Report</div>
+    <div class="result-hero">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 110 110" width="110" height="110">
+          <circle class="ring-track" cx="55" cy="55" r="50"/>
+          <circle class="ring-arc"   cx="55" cy="55" r="50" id="ringArc"/>
+        </svg>
+        <div class="ring-score">
+          <span class="ring-num" id="scoreNum">—</span>
+          <span class="ring-sub">/100</span>
+        </div>
+      </div>
+      <div class="verdict-block">
+        <div class="verdict-level"  id="riskLabel">—</div>
+        <div class="verdict-main"   id="verdictMain">—</div>
+        <div class="verdict-detail" id="verdictDetail">—</div>
+      </div>
+    </div>
+
+    <div class="ai-explanation" id="aiExplBox">
+      <div class="ai-expl-label" id="aiExplLabel">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 10.5h-1.5v-1.5h1.5v1.5zm0-3h-1.5V4.5h1.5V8.5z"/></svg>
+        AI Assessment
+      </div>
+      <div class="ai-expl-text" id="aiExplText">—</div>
+    </div>
+
+    <div class="section-title">Risk Signals Detected</div>
+    <div id="flagsList"></div>
+
+    <div class="section-title" style="margin-top:1.8rem">Signal Breakdown</div>
+    <div class="checks-grid" id="checksGrid"></div>
+  </div>
+</div>
+
+<footer>
+  <span>SafeHire — Powered by Gemini AI + Rule Engine</span>
+  <span>For awareness only · Always verify independently</span>
+</footer>
+
+</div>
+
+<script>
+// ── SAMPLE DATA ──────────────────────────────────────────────
+const SAMPLES = {
+  scam: {
+    text: `From: hr@amazon-jobs-hiring.com\nSubject: URGENT: Job Offer — Immediate Joining Required\n\nDear Candidate,\n\nCongratulations! You have been selected for a work from home data entry position at Amazon.\nSalary: Rs 80,000 per week. No experience needed. Limited seats available.\n\nTo confirm your seat, please pay a registration fee of Rs 2000 via wire transfer.\nAlso send your Aadhaar card, PAN card, and bank account details to confirm joining.\n\nClick here to apply now: http://amazon-jobs-hiring.com/register\n\nHurry — offer expires in 24 hours! Guaranteed job after payment.\n\nRegards,\nAmazon Hiring Team`,
+    url: "amazon-jobs-hiring.com"
+  },
+  legit: {
+    text: `From: careers@tcs.com\nSubject: TCS Interview Invitation — Software Engineer Role\n\nDear Candidate,\n\nThank you for applying to Tata Consultancy Services. We reviewed your profile and would like to invite you for a technical interview for the Software Engineer position.\n\nInterview Details:\n- Date: 15th April 2025\n- Mode: Video call via Microsoft Teams\n- Duration: 1 hour\n\nPlease note: TCS does not charge any fees at any stage of the recruitment process.\n\nFor details: https://www.tcs.com/careers\n\nBest regards,\nPriya Sharma\nTCS Talent Acquisition | +91-22-6778-9999`,
+    url: "tcs.com"
+  },
+  sus: {
+    text: `From: recruiter@infosys-career-portal.net\nSubject: Job Opening at Infosys — Urgent Requirement\n\nHi,\n\nWe found your profile on LinkedIn and think you would be a great fit for a software developer opening at Infosys. Immediate joining is required.\n\nPlease fill out this form: http://infosys-career-portal.net/apply\n\nNote: A small background check processing fee of Rs 500 may be required.\n\nRegards,\nRecruitment Team`,
+    url: "infosys-career-portal.net"
+  },
+  phishing: {
+    text: `From: noreply@linkedin-jobs-verify.com\nSubject: Action Required: Verify your LinkedIn Job Application\n\nDear User,\n\nYour job application requires immediate verification. Multiple companies have shortlisted your profile.\n\nVerify your account: https://linkedin-jobs-verify.com/verify?token=abc123\n\nYou must verify within 48 hours or your applications will be cancelled.\n\nPlease send: Full name, date of birth, bank details for salary processing.\n\nLinkedIn Recruitment Services`,
+    url: "linkedin-jobs-verify.com"
+  }
+};
+
+function loadSample(type) {
+  document.getElementById('emailText').value = SAMPLES[type].text;
+  document.getElementById('urlInput').value  = SAMPLES[type].url;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+}
+
+function clearAll() {
+  document.getElementById('emailText').value = '';
+  document.getElementById('urlInput').value  = '';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('loader').style.display   = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+}
+
+// ── CHECK AI STATUS FROM SERVER ─────────────────────────────
+async function checkAiStatus() {
+  try {
+    const res = await fetch('/health');
+    const data = await res.json();
+    const dot  = document.getElementById('aiStatusDot');
+    const txt  = document.getElementById('aiStatusText');
+    if (data.gemini_configured) {
+      dot.className = 'ai-status-dot on';
+      txt.innerHTML = '<b>Gemini AI active</b> — full AI-powered analysis enabled';
+    } else {
+      dot.className = 'ai-status-dot off';
+      txt.innerHTML = '<b>Rule engine only</b> — set GEMINI_API_KEY on server for AI analysis';
+    }
+  } catch(e) {
+    document.getElementById('aiStatusText').textContent = 'Server not reachable';
+  }
+}
+checkAiStatus();
+
+// ── PROGRESS ANIMATION ────────────────────────────────────────
+let stepTimer = null;
+function startProgress() {
+  ['s1','s2','s3','s4','s5'].forEach(s => document.getElementById(s).className = 'step');
+  document.getElementById('progressFill').style.width = '0%';
+  let i = 0;
+  stepTimer = setInterval(() => {
+    if (i > 0) document.getElementById('s'+i).className = 'step done';
+    if (i < 5) {
+      document.getElementById('s'+(i+1)).className = 'step active';
+      document.getElementById('progressFill').style.width = ((i+1)/5*90)+'%';
+      i++;
+    }
+  }, 900);
+}
+function stopProgress() {
+  clearInterval(stepTimer);
+  ['s1','s2','s3','s4','s5'].forEach(s => document.getElementById(s).className = 'step done');
+  document.getElementById('progressFill').style.width = '100%';
+}
+
+// ── MAIN ANALYSIS — calls FastAPI backend ─────────────────────
+async function runAnalysis() {
+  const emailText = document.getElementById('emailText').value.trim();
+  const url       = document.getElementById('urlInput').value.trim();
+
+  if (!emailText && !url) {
+    showError('Please paste an email or enter a URL to analyze.');
+    return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  document.getElementById('results').style.display  = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('loader').style.display   = 'block';
+  startProgress();
+
+  try {
+    // All API keys stay on the server — frontend never touches them
+    const res = await fetch('/analyze', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email_text: emailText,
+        url:        url,
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Server error' }));
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    stopProgress();
+    await new Promise(r => setTimeout(r, 300));
+    renderResults(data);
+
+  } catch (err) {
+    stopProgress();
+    showError(`Analysis failed: ${err.message}\n\nMake sure the server is running:\n  uvicorn app:app --reload`);
+  } finally {
+    document.getElementById('loader').style.display = 'none';
+    btn.disabled = false;
+  }
+}
+
+// ── RENDER RESULTS ────────────────────────────────────────────
+function renderResults(data) {
+  const score    = data.risk_score  ?? 0;
+  const level    = data.risk_level  ?? 'LOW';
+  const flags    = data.flags       ?? [];
+  const checks   = data.checks      ?? {};
+  const powered  = data.ai_powered  ?? false;
+  const positives = data.positives  ?? [];
+
+  const color = level==='HIGH' ? 'var(--high)' : level==='MEDIUM' ? 'var(--med)' : 'var(--low)';
+  const cls   = level==='HIGH' ? 'c-high' : level==='MEDIUM' ? 'c-med' : 'c-low';
+
+  // Score ring
+  const arc = document.getElementById('ringArc');
+  arc.style.stroke = color;
+  setTimeout(() => { arc.style.strokeDashoffset = 314.16 - (score/100)*314.16; }, 100);
+
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('scoreNum').className   = `ring-num ${cls}`;
+  document.getElementById('riskLabel').textContent = level + ' RISK';
+  document.getElementById('riskLabel').className   = `verdict-level ${cls}`;
+  document.getElementById('verdictMain').textContent = data.verdict ?? level;
+  document.getElementById('verdictMain').className   = `verdict-main ${cls}`;
+  document.getElementById('verdictDetail').textContent = data.verdict ?? '';
+
+  // Explanation + AI label
+  document.getElementById('aiExplText').textContent = data.explanation ?? '';
+  const explLabel = document.getElementById('aiExplLabel');
+  if (powered) {
+    explLabel.textContent = '✦ Gemini AI Assessment';
+    document.getElementById('aiExplBox').style.borderLeftColor = 'var(--accent)';
+  } else {
+    explLabel.textContent = '⚡ Pattern Analysis (no API key — rules engine only)';
+    document.getElementById('aiExplBox').style.borderLeftColor = 'var(--med)';
+  }
+
+  // Flags
+  const flagsEl  = document.getElementById('flagsList');
+  const allFlags = [...flags];
+  positives.forEach(p => allFlags.push({ severity: 'low', text: '✓ ' + p }));
+
+  if (!allFlags.length) {
+    flagsEl.innerHTML = '<div class="no-flags">✓ No suspicious signals detected in this email.</div>';
+  } else {
+    flagsEl.innerHTML = allFlags.map((f, i) => {
+      const fcls = f.severity==='high' ? 'flag-high' : f.severity==='medium' ? 'flag-med' : f.severity==='low' ? 'flag-low' : 'flag-neutral';
+      const icls = f.severity==='high' ? 'c-high' : f.severity==='medium' ? 'c-med' : 'c-low';
+      const icon = f.severity==='high' ? '!' : f.severity==='medium' ? '?' : '✓';
+      return `<div class="flag ${fcls}" style="animation-delay:${i*0.05}s">
+        <div class="flag-icon ${icls}">${icon}</div>
+        <span>${f.text}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Checks grid — works with both AI and rule-based output
+  const cells = [];
+  const addBool = (val, name, invert=false) => {
+    if (val===undefined||val===null) return;
+    const positive = invert ? !val : val;
+    cells.push({ name, val: val ? 'YES' : 'NO', cls: positive ? 'c-high' : 'c-low' });
+  };
+  const addInfo = (val, name, cls='c-acc') => {
+    if (!val && val!==0) return;
+    cells.push({ name, val: String(val), cls });
+  };
+
+  // AI check fields
+  addBool(checks.has_fee_request,       'Fee Request');
+  addBool(checks.uses_free_email,       'Free Email');
+  addBool(checks.has_urgency_tactics,   'Urgency Tactics');
+  addBool(checks.impersonates_brand,    'Brand Spoofing');
+  addBool(checks.requests_personal_data,'Data Harvesting');
+  addBool(checks.professional_process,  'Pro Process', true);  // inverted: true = good
+
+  if (checks.grammar_quality) {
+    const gcls = checks.grammar_quality==='poor' ? 'c-high' : checks.grammar_quality==='average' ? 'c-med' : 'c-low';
+    cells.push({ name:'Grammar', val:checks.grammar_quality.toUpperCase(), cls:gcls });
+  }
+
+  // Rule-based check fields
+  addBool(checks.spf,  'SPF Record', true);
+  addBool(checks.dkim, 'DKIM Record', true);
+  addBool(checks.dmarc,'DMARC Policy', true);
+  addBool(checks.ssl_valid, 'SSL Cert', true);
+  addBool(checks.website_active, 'Website Active', true);
+
+  if (checks.domain_age_days != null) {
+    const age = checks.domain_age_days;
+    cells.push({ name:'Domain Age', val: age+' days', cls: age<180 ? 'c-high':'c-low' });
+  }
+
+  addInfo(checks.domain         || checks.sender_domain, 'Domain', 'c-acc');
+  addInfo(checks.ssl_issuer,       'SSL Issuer', 'c-acc');
+  addInfo(checks.links_found,      'Links Found', checks.links_found > 4 ? 'c-med':'c-low');
+
+  if (checks.impersonation_targets && checks.impersonation_targets.length) {
+    cells.push({ name:'Impersonating', val: checks.impersonation_targets.join(', '), cls:'c-high' });
+  }
+
+  cells.push({ name:'Risk Score', val: score+'/100', cls });
+  cells.push({ name:'AI Powered', val: powered ? 'GEMINI' : 'RULES', cls: powered ? 'c-acc':'c-mut' });
+
+  document.getElementById('checksGrid').innerHTML = cells.map(c => `
+    <div class="check-cell">
+      <div class="check-name">${c.name}</div>
+      <div class="check-val ${c.cls}">${c.val}</div>
+    </div>`).join('');
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+  el.style.whiteSpace = 'pre-line';
+}
+
+// ── THEME TOGGLE ──────────────────────────────────────────────
+function toggleTheme() {
+  const body = document.body;
+  const btn  = document.getElementById('themeToggle');
+  const isLight = body.classList.toggle('light-mode');
+  btn.textContent = isLight ? '🌑 Dark' : '🌙 Dark';
+  localStorage.setItem('safehire-theme', isLight ? 'light' : 'dark');
+}
+
+// Restore saved theme on load
+(function() {
+  const saved = localStorage.getItem('safehire-theme');
+  const btn   = document.getElementById('themeToggle');
+  if (saved === 'light') {
+    document.body.classList.add('light-mode');
+    if (btn) btn.textContent = '🌑 Dark';
+  }
+})();
+</script>
+</body>
+</html>

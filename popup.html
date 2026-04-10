@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScamGuard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c10;
+  --surface: #0d1117;
+  --surface2: #111820;
+  --border: #1c2432;
+  --border2: #253040;
+  --text: #d0dce8;
+  --muted: #4a5a6e;
+  --accent: #00d4ff;
+  --accent2: #0088aa;
+  --accent-glow: rgba(0,212,255,0.12);
+  --low: #00e676;
+  --low-bg: rgba(0,230,118,0.07);
+  --med: #ffab00;
+  --med-bg: rgba(255,171,0,0.07);
+  --high: #ff3d5a;
+  --high-bg: rgba(255,61,90,0.07);
+  --mono: 'Space Mono', monospace;
+  --sans: 'Barlow', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  width: 420px;
+  min-height: 300px;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo-wrap { display: flex; align-items: center; gap: 10px; }
+.shield-icon {
+  width: 32px; height: 32px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(0,212,255,0.25);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.logo-text { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+.logo-sub { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; margin-top: 1px; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.ai-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 4px; padding: 4px 10px;
+  font-family: var(--mono); font-size: 9px; color: var(--accent);
+}
+.pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1.5s ease infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.settings-btn {
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 4px; color: var(--muted);
+  cursor: pointer; padding: 5px 7px; font-size: 13px;
+  transition: all 0.15s;
+}
+.settings-btn:hover { color: var(--text); border-color: var(--accent); }
+
+/* ── AI STATUS ── */
+.ai-status-bar {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 7px 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.ai-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.ai-dot.on  { background: var(--low); box-shadow: 0 0 6px var(--low); }
+.ai-dot.off { background: var(--muted); }
+.ai-status-text { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.ai-status-text b { color: var(--text); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.tab {
+  flex: 1; padding: 10px 8px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+  color: var(--muted); text-transform: uppercase;
+  cursor: pointer; border: none; background: transparent;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── CONTENT ── */
+.content { padding: 14px 16px; }
+
+/* ── INPUT GROUP ── */
+.input-label {
+  font-family: var(--mono); font-size: 9px; color: var(--muted);
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px;
+}
+textarea {
+  width: 100%; height: 120px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; padding: 10px;
+  color: var(--text); font-family: var(--mono); font-size: 11px;
+  line-height: 1.6; resize: none; outline: none;
+  transition: border-color 0.2s;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--muted); }
+
+.url-row { margin-top: 8px; }
+input[type=text] {
+  width: 100%; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 8px 10px; color: var(--text);
+  font-family: var(--mono); font-size: 11px;
+  outline: none; transition: border-color 0.2s;
+}
+input[type=text]:focus { border-color: var(--accent); }
+input[type=text]::placeholder { color: var(--muted); }
+
+/* ── AUTO-EXTRACT BADGE ── */
+.extract-badge {
+  display: none;
+  align-items: center; gap: 6px;
+  margin-bottom: 8px;
+  background: var(--low-bg);
+  border: 1px solid rgba(0,230,118,0.2);
+  border-radius: 4px; padding: 6px 10px;
+  font-family: var(--mono); font-size: 9px; color: var(--low);
+}
+.extract-badge.show { display: flex; }
+
+/* ── BUTTONS ── */
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.btn {
+  font-family: var(--sans); font-weight: 700; font-size: 12px;
+  letter-spacing: 0.5px; padding: 9px 18px;
+  border-radius: 4px; cursor: pointer; border: none;
+  transition: all 0.15s; text-transform: uppercase; flex: 1;
+}
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { background: #33ddff; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,212,255,0.25); }
+.btn-primary:active { transform: none; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-ghost {
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border); font-size: 11px; flex: 0 0 auto;
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+/* ── SAMPLES ── */
+.samples-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.chip {
+  font-family: var(--mono); font-size: 9px; padding: 3px 10px;
+  border-radius: 3px; cursor: pointer; border: 1px solid;
+  background: transparent; transition: all 0.15s;
+}
+.chip-red   { color: var(--high); border-color: rgba(255,61,90,0.3); }
+.chip-red:hover   { background: var(--high-bg); }
+.chip-green { color: var(--low); border-color: rgba(0,230,118,0.3); }
+.chip-green:hover { background: var(--low-bg); }
+.chip-amber { color: var(--med); border-color: rgba(255,171,0,0.3); }
+.chip-amber:hover { background: var(--med-bg); }
+
+/* ── LOADER ── */
+#loader { display: none; padding: 14px 16px; }
+.loader-steps { display: flex; flex-direction: column; gap: 8px; }
+.step {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  transition: color 0.3s;
+}
+.step.active { color: var(--accent); }
+.step.done   { color: var(--low); }
+.step-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  border: 1.5px solid var(--muted); flex-shrink: 0; transition: all 0.3s;
+}
+.step.active .step-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.step.done   .step-dot { border-color: var(--low); background: var(--low); }
+.progress-bar { height: 2px; background: var(--border); border-radius: 2px; margin-top: 12px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 2px; width: 0%; transition: width 0.4s ease; }
+
+/* ── ERROR ── */
+.error-box {
+  display: none;
+  background: var(--high-bg); border: 1px solid rgba(255,61,90,0.25);
+  border-radius: 4px; padding: 10px 12px; margin: 12px 16px 0;
+  font-family: var(--mono); font-size: 10px; color: var(--high);
+  white-space: pre-line; line-height: 1.5;
+}
+
+/* ── RESULTS ── */
+#results { display: none; padding: 14px 16px; }
+.result-hero {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 14px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ring-wrap { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--border2); stroke-width: 7; }
+.ring-arc { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 251.33; stroke-dashoffset: 251.33; transition: stroke-dashoffset 1s cubic-bezier(.4,0,.2,1), stroke 0.5s; }
+.ring-score { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-num  { font-family: var(--mono); font-size: 22px; font-weight: 700; line-height: 1; }
+.ring-sub  { font-family: var(--mono); font-size: 8px; color: var(--muted); margin-top: 1px; }
+.verdict-block { flex: 1; }
+.verdict-level { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+.verdict-main  { font-size: 1.3rem; font-weight: 900; letter-spacing: -0.5px; line-height: 1; margin-bottom: 5px; }
+.verdict-detail { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+.ai-explanation {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px; padding: 10px 12px; margin-bottom: 12px;
+}
+.ai-expl-label { font-family: var(--mono); font-size: 8px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+.ai-expl-text  { font-size: 11px; color: var(--text); line-height: 1.6; font-weight: 300; }
+
+.section-title { font-family: var(--mono); font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; margin-top: 12px; }
+
+.flag {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 10px; border-radius: 4px;
+  margin-bottom: 5px; font-size: 11px; line-height: 1.4;
+  border: 1px solid transparent; animation: slideIn 0.3s ease both;
+}
+@keyframes slideIn { from{opacity:0;transform:translateX(-6px)} to{opacity:1;transform:none} }
+.flag-high    { background: var(--high-bg); border-color: rgba(255,61,90,0.15); }
+.flag-med     { background: var(--med-bg);  border-color: rgba(255,171,0,0.15); }
+.flag-low     { background: var(--low-bg);  border-color: rgba(0,230,118,0.15); }
+.flag-neutral { background: var(--surface2); border-color: var(--border); }
+.flag-icon {
+  font-family: var(--mono); font-size: 9px;
+  width: 17px; height: 17px; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+
+.checks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.check-cell {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 4px; padding: 8px 10px;
+}
+.check-name { font-family: var(--mono); font-size: 8px; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 3px; }
+.check-val  { font-family: var(--mono); font-size: 11px; font-weight: 700; }
+
+.c-high { color: var(--high); }
+.c-med  { color: var(--med);  }
+.c-low  { color: var(--low);  }
+.c-acc  { color: var(--accent); }
+.c-mut  { color: var(--muted); }
+
+.no-flags {
+  font-family: var(--mono); font-size: 10px; color: var(--low);
+  padding: 10px 12px; background: var(--low-bg);
+  border-radius: 4px; border: 1px solid rgba(0,230,118,0.15);
+}
+
+/* ── HISTORY TAB ── */
+.history-empty {
+  text-align: center; padding: 32px 16px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.8;
+}
+.history-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+  transition: border-color 0.15s;
+}
+.history-item:hover { border-color: var(--border2); }
+.hist-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.hist-score {
+  font-family: var(--mono); font-size: 12px; font-weight: 700;
+}
+.hist-time { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.hist-verdict { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+.hist-snippet { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-clear-btn {
+  display: block; width: 100%; margin-top: 6px;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 4px; color: var(--muted);
+  font-family: var(--mono); font-size: 9px; padding: 6px;
+  cursor: pointer; letter-spacing: 1px; transition: all 0.15s;
+}
+.hist-clear-btn:hover { color: var(--high); border-color: rgba(255,61,90,0.3); }
+.settings-link { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+/* ── SERVER STATUS ── */
+.server-warn {
+  display: none;
+  background: var(--med-bg); border: 1px solid rgba(255,171,0,0.25);
+  border-radius: 4px; padding: 8px 12px; margin: 10px 16px 0;
+  font-family: var(--mono); font-size: 9px; color: var(--med); line-height: 1.6;
+}
+.server-warn.show { display: block; }
+
+footer {
+  padding: 8px 16px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 8px; color: var(--muted);
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-wrap">
+    <div class="shield-icon">🛡️</div>
+    <div>
+      <div class="logo-text">ScamGuard</div>
+      <div class="logo-sub">Fraud Detector</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="ai-badge"><div class="pulse"></div>Gemini AI</div>
+    <button class="settings-btn" id="settingsBtn" title="Settings">⚙</button>
+  </div>
+</div>
+
+<!-- AI STATUS -->
+<div class="ai-status-bar">
+  <div class="ai-dot off" id="aiDot"></div>
+  <span class="ai-status-text" id="aiStatusText">Connecting to server...</span>
+</div>
+
+
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" id="tabAnalyze">Analyze</button>
+  <button class="tab" id="tabHistory">History</button>
+</div>
+
+<!-- ANALYZE TAB -->
+<div id="panelAnalyze">
+  <div class="content">
+    <!-- Auto-extract badge -->
+    <div class="extract-badge" id="extractBadge">
+      <span>✦</span> <span id="extractMsg">Email auto-extracted from Gmail</span>
+    </div>
+
+    <div class="input-label">Email Content</div>
+    <textarea id="emailText" placeholder="Paste email here — include From:, Subject: and body for best results..."></textarea>
+    <div class="url-row">
+      <input type="text" id="urlInput" placeholder="URL or domain from the email (optional)">
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="analyzeBtn">⚡ Analyze Now</button>
+      <button class="btn btn-ghost" id="clearBtn">Clear</button>
+    </div>
+
+    <div class="samples-row">
+      <span style="font-family:var(--mono);font-size:9px;color:var(--muted);align-self:center">Samples:</span>
+      <button class="chip chip-red"   id="sampleScam">🚩 Scam</button>
+      <button class="chip chip-green" id="sampleLegit">✅ Legit</button>
+      <button class="chip chip-amber" id="sampleSus">⚠ Suspicious</button>
+      <button class="chip chip-amber" id="samplePhishing">🎣 Phishing</button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- LOADER -->
+  <div id="loader">
+    <div class="loader-steps">
+      <div class="step" id="s1"><div class="step-dot"></div><span>Parsing email headers</span></div>
+      <div class="step" id="s2"><div class="step-dot"></div><span>Running Gemini AI analysis</span></div>
+      <div class="step" id="s3"><div class="step-dot"></div><span>Checking domain & impersonation</span></div>
+      <div class="step" id="s4"><div class="step-dot"></div><span>Scoring risk signals</span></div>
+      <div class="step" id="s5"><div class="step-dot"></div><span>Generating verdict</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="result-hero">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 80 80" width="80" height="80">
+          <circle class="ring-track" cx="40" cy="40" r="40"/>
+          <circle class="ring-arc"   cx="40" cy="40" r="40" id="ringArc"/>
+        </svg>
+        <div class="ring-score">
+          <span class="ring-num" id="scoreNum">—</span>
+          <span class="ring-sub">/100</span>
+        </div>
+      </div>
+      <div class="verdict-block">
+        <div class="verdict-level"  id="riskLabel">—</div>
+        <div class="verdict-main"   id="verdictMain">—</div>
+        <div class="verdict-detail" id="verdictDetail">—</div>
+      </div>
+    </div>
+
+    <div class="ai-explanation" id="aiExplBox">
+      <div class="ai-expl-label" id="aiExplLabel">AI Assessment</div>
+      <div class="ai-expl-text"  id="aiExplText">—</div>
+    </div>
+
+    <div class="section-title">Risk Signals</div>
+    <div id="flagsList"></div>
+
+    <div class="section-title" style="margin-top:14px">Signal Breakdown</div>
+    <div class="checks-grid" id="checksGrid"></div>
+  </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div id="panelHistory" style="display:none">
+  <div class="content" id="historyContent">
+    <div class="history-empty">No scans yet.<br>Analyze an email to see history here.</div>
+  </div>
+</div>
+
+<footer>
+  <span>ScamGuard v2.0</span>
+  <span>Gemini AI + Rule Engine</span>
+</footer>
+
+<script src="analyzer.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
